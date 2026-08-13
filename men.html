@@ -1232,6 +1232,39 @@
       });
     })();
   </script>
+
+  <!-- Embed auto-height: report full page height to a parent iframe (e.g. GHL) -->
+  <script>
+    (function () {
+      if (window.top === window.self) return; // only when embedded in an iframe
+      var last = 0;
+      function measure() {
+        return Math.max(
+          document.body.scrollHeight, document.documentElement.scrollHeight,
+          document.body.offsetHeight, document.documentElement.offsetHeight,
+          document.body.clientHeight, document.documentElement.clientHeight
+        );
+      }
+      function postHeight(force) {
+        var h = measure();
+        if (!force && Math.abs(h - last) < 2) return;
+        last = h;
+        try { window.parent.postMessage({ bbaFrameHeight: h }, '*'); } catch (e) {}
+      }
+      window.addEventListener('message', function (e) {
+        if (e.data === 'bbaRequestHeight') postHeight(true);
+      });
+      window.addEventListener('load', function () { postHeight(true); });
+      window.addEventListener('resize', function () { postHeight(true); });
+      document.addEventListener('DOMContentLoaded', function () { postHeight(true); });
+      if (window.ResizeObserver) {
+        try { new ResizeObserver(function () { postHeight(false); }).observe(document.body); } catch (e) {}
+      }
+      // catch late layout shifts from fonts, images and video loading
+      [100, 400, 900, 1800, 3000, 5000].forEach(function (t) { setTimeout(function () { postHeight(true); }, t); });
+      postHeight(true);
+    })();
+  </script>
 </body>
 
 </html>
